@@ -1,99 +1,84 @@
-# Fake News Detection AI
+# New Signal
 
-Rencana kerja dan kriteria selesai tiap tahap ada di [docs/roadmap.md](docs/roadmap.md).
-
-Aplikasi Streamlit untuk membandingkan prediksi Naive Bayes, Logistic Regression, Linear SVM, Voting Ensemble, dan LSTM pada teks berita berbahasa Inggris. Label `1` berarti fake/hoax dan `0` berarti real. Hasil akhir memakai model yang dipilih berdasarkan F1 validation dan dicatat dalam `models/selected_model.json`. Tabel hasil menampilkan `P(HOAX)` dari Naive Bayes, Logistic Regression, dan LSTM. Nilai tersebut belum dikalibrasi dan bukan tingkat kepastian bahwa suatu klaim salah; Linear SVM dan Voting Ensemble tidak menyediakan probabilitas. Artefak lama tanpa berkas pilihan model memakai mayoritas lima prediksi.
+Proyek NLP untuk membandingkan lima model yang mengklasifikasikan artikel berbahasa Inggris sebagai **HOAX** atau **REAL** berdasarkan label dataset. Prediksi menunjukkan pola yang dipelajari dari data. Kebenaran klaim tetap perlu diperiksa melalui sumber independen.
 
 ## Struktur
 
 ```text
-fake_news/
-  config.py           # Path dan konfigurasi bersama
-  preprocessing.py    # Normalisasi teks yang dipakai training dan prediksi
-  sequences.py        # Encoding dan padding bersama untuk LSTM
-  data.py             # Pembacaan, audit, deduplikasi, dan pembagian dataset
-  train.py            # Entrypoint training dengan urutan import yang aman
-  classical_models.py # Training dan evaluasi model berbasis TF-IDF
-  lstm_model.py       # Training dan evaluasi LSTM
-  training.py         # Orkestrasi dan penyimpanan artefak
-  evaluation.py       # Perhitungan metrik dan pemilihan model
-  decision.py         # Perbandingan aturan keputusan pada validation
-  reporting.py        # Tabel, grafik, dan laporan evaluasi
-  provenance.py       # Hash dataset dan manifest artefak training
-  explanations.py     # Kontribusi istilah untuk model linear
-  prediction.py       # Pemuatan model dan prediksi
-  dashboard.py        # Antarmuka Streamlit
-  serve.py            # Launcher Streamlit untuk urutan import TensorFlow
-  check_deployment.py # Pemeriksaan ukuran model dan waktu prediksi lokal
-data/                # Fake.csv dan True.csv
-models/              # Model dan tokenizer hasil training
-outputs/             # Audit data, metrik, laporan, dan visualisasi
-requirements.txt
+data/
+  Fake.csv          Artikel berlabel HOAX (1)
+  True.csv          Artikel berlabel REAL (0)
+notebooks/          Eksplorasi, training, dan evaluasi di Jupyter
+  01_dataset_audit.ipynb
+  02_model_evaluation.ipynb
+app/                Web New Signal dan preprocessing teks bersama
+  demo_artifacts/   Artefak terlatih untuk menjalankan demo
+  requirements.txt  Dependensi inference dan Streamlit
+artifacts/          Model dan hasil evaluasi dari run lokal
+requirements.txt    Dependensi notebook dan web
+.gitignore          File lokal yang diabaikan Git
 ```
 
-`data/`, `models/`, dan `outputs/` tetap di lokasi semula agar artefak yang sudah ada dapat dipakai. Path artefak dihitung dari lokasi paket, sehingga pembacaan file tidak bergantung pada working directory.
+Kedua CSV berisi kolom `title`, `text`, `subject`, dan `date`. Judul dan isi akan dipakai sebagai input model. Subjek dan tanggal digunakan untuk audit.
 
-## Menjalankan
+### Sumber data
 
-Gunakan Python 3.11. Jalankan perintah ini dari direktori proyek:
+Nama file dan jumlah rekaman cocok dengan [deskripsi ISOT Fake News Dataset](https://onlineacademiccommunity.uvic.ca/isot/wp-content/uploads/sites/7295/2023/02/ISOT_Fake_News_Dataset_ReadMe.pdf) dari University of Victoria. Baca [halaman dataset ISOT](https://onlineacademiccommunity.uvic.ca/isot/2022/11/27/fake-news-detection-datasets/) untuk sumber asli. Dokumentasi tersebut belum memberi keterangan eksplisit tentang lisensi distribusi ulang artikel.
+
+Notebook 02 juga menyediakan uji lintas dataset menggunakan [snapshot CoAID 05-01-2020 dari Cui dan Lee](https://github.com/cuilimeng/CoAID/tree/master/05-01-2020). Untuk mengulang uji ini, tempatkan `NewsFakeCOVID-19.csv` dan `NewsRealCOVID-19.csv` dari snapshot tersebut di `data/external/coaid/`. File eksternal diabaikan Git.
+
+## Lingkungan lokal
+
+Gunakan Python 3.11. Dari folder proyek di PowerShell, jalankan perintah berikut untuk menyiapkan JupyterLab.
 
 ```powershell
-python -m venv .venv
-.venv\Scripts\Activate.ps1
-python -m pip install -r requirements.txt
-python -m nltk.downloader stopwords
-python -m fake_news.serve
+py -3.11 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m jupyterlab
 ```
 
-Jalankan pengujian dari direktori proyek dengan Python pada virtual environment yang sama:
+Buka [01 · Dataset Audit](notebooks/01_dataset_audit.ipynb) untuk melihat hasil audit, lalu [02 · Model Training & Evaluation](notebooks/02_model_evaluation.ipynb) untuk mengikuti preprocessing, training lima model, dan evaluasi. Pilih **Run All Cells** untuk mengulang notebook. Keduanya membaca CSV langsung dari `data/`.
+
+Notebook 02 menyimpan metrik dan confusion matrix untuk dilihat langsung. Menjalankan semua sel juga menghasilkan `artifacts/<run-id>/` berisi model, laporan, contoh kesalahan pada test, dan `run.json`. Folder artefak lokal diabaikan Git.
+
+Pada run dengan pembagian berdasarkan grup isi, Linear SVM terpilih dengan **F1 validation 0,9909**. Pada 5.824 artikel test ISOT, akurasinya **99,16%** dan F1 kelas HOAX **0,9909**. Artikel dengan isi identik setelah normalisasi berada dalam split yang sama.
+
+Pada **294 artikel CoAID** yang lolos penyaringan, model yang sama mendapat **akurasi 43,88%**, **F1 HOAX 0,4170**, dan **macro F1 0,4380**. Uji lintas dataset ini menunjukkan bahwa performa tinggi di ISOT belum terbawa ke sampel berita kesehatan dengan periode dan sumber berbeda.
+
+## Demo lokal · New Signal
+
+Jalankan dari folder proyek setelah dependensi terpasang.
 
 ```powershell
-python -m pip check
-python -m unittest discover -s tests -v
+.\.venv\Scripts\python.exe -m streamlit run app/streamlit_app.py
 ```
 
-Pengujian mencakup preprocessing, deduplikasi dan pembagian dataset, cross validation tanpa kebocoran TF-IDF, seleksi berdasarkan validation, logika voting dan padding prediksi, serta tampilan Streamlit. Uji antarmuka memakai model tiruan sehingga tidak menimpa atau melatih ulang artefak.
+Web memuat run lengkap terbaru dari `artifacts/`. Instalasi yang belum menghasilkan run lokal memakai model bawaan di `app/demo_artifacts/`. Di **Analisis Artikel**, pakai contoh fiktif atau masukkan judul dan isi berbahasa Inggris.
 
-Antarmuka menyediakan contoh artikel fiktif berbahasa Inggris tanpa label kebenaran. Pilih contoh itu pada menu **Input example**, lalu klik **Analyze News**; atau tempel artikel sendiri. Input dibatasi hingga 50.000 karakter. Teks kosong ditolak, sedangkan teks di bawah 30 kata tetap dapat dianalisis dengan peringatan bahwa hasilnya mungkin kurang andal. Teks panjang yang masih dalam batas diproses seperti input biasa; input melebihi batas ditolak oleh antarmuka dan fungsi prediksi. Hasil model adalah klasifikasi pola teks, bukan pemeriksaan fakta. Kinerja pada bahasa selain Inggris belum divalidasi.
+- **Satu artikel** membandingkan prediksi judul, isi, dan gabungannya. Klik **Uji ketahanan** untuk mencoba variasi otomatis, melihat teks yang diuji, dan mengecek perubahan label.
+- **Bandingkan dua versi** memperlihatkan perubahan label tiap model dan istilah yang berpengaruh pada model linear terpilih.
+- **Batch CSV** menganalisis hingga 100 artikel dari file UTF-8 berpemisah koma, dengan kolom `title` dan `text` serta ukuran maksimal 1 MB. Unduh contoh CSV dari aplikasi. Hasil memuat nomor baris data, prediksi tiap model, dan alasan jika artikel perlu diperbaiki.
+- **Unduh hasil CSV** menyimpan prediksi yang ditampilkan beserta ID run dan penanda model utama. Untuk analisis tunggal, uji ketahanan, dan perbandingan versi, centang **Sertakan prediksi kelima model** untuk menjalankan model pembanding.
+- **Evaluasi Model** memuat metrik, confusion matrix, dan kasus salah prediksi yang bisa difilter berdasarkan arah kesalahannya.
 
-Sebelum deployment, jalankan pemeriksaan artefak, ukuran model, dan waktu prediksi pada mesin target:
+Bagian teks yang tidak punya fitur dalam kosakata TF-IDF menampilkan status **Teks belum bisa dianalisis**. Pada batch, status tersebut tercatat di keterangan baris.
+
+## Pengujian regresi
 
 ```powershell
-python -m fake_news.check_deployment
+.\.venv\Scripts\python.exe -m unittest discover -s tests -v
 ```
 
-Perintah ini memuat artefak sungguhan, menguji input pendek, biasa, dan hampir mencapai batas, lalu memastikan input kosong dan melebihi batas ditolak. Hasil waktu bergantung pada perangkat dan hanya menggambarkan pemeriksaan lokal. Catatan hasil saat pengembangan ada di [docs/deployment-readiness.md](docs/deployment-readiness.md).
+## Konfigurasi Cloud
 
-Pada kombinasi dependensi Windows yang diuji, TensorFlow harus dimuat sebelum Streamlit agar DLL dapat diinisialisasi. Gunakan launcher `python -m fake_news.serve` untuk menjalankan aplikasi.
+Pada Streamlit Community Cloud, pilih `app/streamlit_app.py` sebagai main file dan Python **3.11** di **Advanced settings**. Dependensi web ada di `app/requirements.txt`. Model bawaan sudah terlatih dan bisa dimuat oleh demo tanpa menjalankan notebook.
 
-### Streamlit Community Cloud
+## Urutan pengerjaan
 
-Saat membuat aplikasi, gunakan repo `Phonochron/Fake_news`, branch `main`, main file path `fake_news/dashboard.py`, dan pilih **Python 3.11** melalui **Advanced settings**. Versi dependensi di `requirements.txt` diuji pada Python 3.11; memilih Python 3.14 dapat membuat instalasi gagal sebelum aplikasi berjalan. Untuk aplikasi yang sudah terbuat dengan Python 3.14, catat subdomain dan secrets yang dipakai, lalu hapus dan deploy ulang dengan Python 3.11. Streamlit Community Cloud tidak mengubah versi Python aplikasi yang sudah dibuat lewat perubahan `requirements.txt`. Korpus NLTK `stopwords` akan diunduh otomatis saat pertama kali diperlukan jika belum tersedia.
-
-Untuk melatih ulang, pastikan `data/Fake.csv` dan `data/True.csv` tersedia, lalu jalankan:
-
-```powershell
-python -m fake_news.train
-```
-
-Training membaca kedua CSV, menggabungkan judul dan isi, lalu membuang artikel yang kosong, duplikat setelah normalisasi, atau memiliki label yang bertentangan sebelum pembagian data. Pembagian stratified menggunakan 70% train, 15% validation, dan 15% test dengan seed 42. TF-IDF dilatih di dalam setiap fold cross validation model klasik. LSTM menggunakan sebagian train untuk early stopping. Model dipilih sekali berdasarkan F1 validation; test dipakai setelah pemilihan untuk laporan akhir. Token eksplisit `Reuters` dihapus saat preprocessing karena sangat terkait dengan label pada dataset ini.
-
-Training memeriksa kolom `title`, `text`, `subject`, dan `date` pada kedua CSV. Artikel yang kosong setelah preprocessing dibuang dan jumlah nilai kosong tiap kolom dicatat dalam audit. CSV yang tidak dapat dibaca, tidak memiliki kolom wajib, atau tidak menghasilkan dua kelas yang dapat dipakai akan gagal dengan pesan yang jelas.
-
-Training menimpa berkas model di `models/` dan laporan di `outputs/`. Proses ini mahal karena mencakup cross validation dan LSTM. Jumlah fold dan epoch maksimum dapat diubah dengan `--cv-folds` dan `--lstm-epochs`. Laporan mencakup `evaluation_report.md`, `data_audit.json`, `subject_label_counts.csv`, `cv_metrics.csv`, `validation_metrics.csv`, dan `metrics.csv`. Skor CV adalah diagnostik training; pemilihan akhir tetap memakai validation terpisah.
-
-Parameter lain tersedia lewat `--seed`, `--tfidf-max-features`, `--svm-c`, dan `--lstm-batch-size`; default dan parameter lain berada di `TrainingConfig` dalam `fake_news/config.py`. Setiap training menghasilkan `training_manifest.json` yang identik di `models/` dan `outputs/`, berisi hash kedua CSV, konfigurasi, seed, versi Python/library, model terpilih, metrik, dan hash artefak. Aplikasi memeriksa kecocokan kedua manifest saat memuat model. `decision_policy.json` menyimpan perbandingan F1 validation antara model terpilih dan voting lima model lama.
-
-## Catatan hasil
-
-Metrik di `outputs/metrics.csv` adalah hasil held-out test; kolom `Selected_On_Validation` menandai model yang dipilih sebelum test. Confusion matrix menampilkan model tersebut. Angka test tidak membuktikan kemampuan memeriksa kebenaran berita dari penerbit baru: data memiliki petunjuk kuat tentang sumber dan gaya penulisan, sedangkan identitas penerbit yang konsisten tidak tersedia untuk evaluasi terpisah berdasarkan sumber. Baca `outputs/evaluation_report.md` sebelum memakai skor sebagai klaim kinerja.
-
-Voting akhir lima model tidak dipakai untuk artefak baru. Voting Ensemble sudah menggabungkan Naive Bayes, Logistic Regression, dan Linear SVM; menghitungnya lagi bersama ketiganya memberi suara berulang pada model yang berkorelasi. Aplikasi memakai model yang dipilih dari validation. Artefak lama tanpa `selected_model.json` tetap memakai voting lama demi kompatibilitas.
-
-Pada training penuh terakhir, F1 validation Linear SVM adalah 0,9920, dibanding 0,9871 untuk voting lima model lama. Perbandingan ini memakai validation saja; test tidak dipakai untuk memilih aturan keputusan.
-
-`outputs/top_hoax_words.csv` mengurutkan istilah berdasarkan selisih log likelihood Naive Bayes antara kelas HOAX dan REAL. Daftar ini menggambarkan hubungan pada dataset, bukan alasan untuk prediksi artikel tertentu atau penjelasan model Linear SVM yang dipilih.
-
-Untuk model linear terpilih (Linear SVM atau Logistic Regression), aplikasi menampilkan istilah dari artikel yang kontribusinya paling besar pada skor model. Tanda positif mengarah ke kelas HOAX dan tanda negatif ke REAL. Istilah telah melalui preprocessing dan kontribusi ini bukan bukti faktual tentang artikel. Model lain tidak memiliki penjelasan istilah dengan metode ini.
-
-Model `*.pkl` yang disertakan dibuat dengan scikit-learn 1.9.0. `requirements.txt` mengunci versi dependensi utama yang dipakai saat uji prediksi pada Python 3.11. Jika lingkungan lama memakai versi berbeda, buat virtual environment baru dan pasang dependensi kembali, atau latih ulang agar seluruh artefak konsisten. Aplikasi memberi pesan jika versi model tidak cocok.
+1. Audit dataset di **01 · Dataset Audit**. Periksa label, kelengkapan artikel, duplikat persis, cakupan tanggal, dan petunjuk bias sumber.
+2. Bersihkan data, bagi grup isi secara stratified dengan target 70/15/15, dan latih baseline TF-IDF + Naive Bayes.
+3. Bandingkan baseline dengan Logistic Regression, Linear SVM, Voting Ensemble, dan LSTM di **02 · Model Training & Evaluation**. Pilih model berdasarkan F1 validation, lalu evaluasi kelimanya pada test.
+4. Buat demo web Streamlit dengan analisis judul dan isi serta tab evaluasi model.
+5. Tambahkan perbandingan dua versi, uji ketahanan prediksi, penjelajah kesalahan model, dan unduhan hasil.
+6. Verifikasi notebook dan web, lalu publikasikan demo setelah disetujui.
+7. Tambahkan analisis banyak artikel lewat unggah CSV setelah demo utama stabil.

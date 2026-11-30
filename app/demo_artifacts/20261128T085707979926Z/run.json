@@ -1,0 +1,41 @@
+{
+  "run_id": "20261128T085707979926Z",
+  "selected_model": "Linear SVM",
+  "selection_metric": "validation_f1",
+  "seed": 42,
+  "split_sizes": {
+    "Train": 27180,
+    "Validation": 5824,
+    "Test": 5824
+  },
+  "label_names": {
+    "0": "REAL",
+    "1": "HOAX"
+  },
+  "dataset_sha256": {
+    "True.csv": "ba0844414a65dc6ae7402b8eee5306da24b6b56488d6767135af466c7dcb2775",
+    "Fake.csv": "bebf8bcfe95678bf2c732bf413a2ce5f621af0102c82bf08083b2e5d3c693d0c"
+  },
+  "artifact_sha256": {
+    "classical_models.joblib": "c03cbd956be23c17f13673fab599c46c84d2d76b99cc453e03f50009209da1e1",
+    "lstm.keras": "b4e11df51e91089cfae11fb595beae869badb640ac549cb3de87057fd1923f8f",
+    "validation_metrics.csv": "1985f0eaac0101cc73f52c8d396c9ee7c87018e5e4909d2c6bd70ac42c241bce",
+    "test_metrics.csv": "9c9227e81781ae0b632577a305edd201a192f441c39a46e2c5d3be1185a5273b",
+    "confusion_matrix.png": "8c2a77a9aa5dac63a555ed6c9f1c59f36726cbda8dab08cedd8f502c91ccf204",
+    "test_errors.csv": "4a29b3a6dbcea5d5b00fb4abf0de8add010a10e96b805d80d7cfe3a247dc0955"
+  },
+  "split_method": "stratified_body_groups",
+  "lstm": {
+    "max_tokens": 10000,
+    "sequence_length": 100,
+    "epochs_trained": 5,
+    "threshold": 0.5
+  },
+  "versions": {
+    "pandas": "2.3.3",
+    "scikit-learn": "1.9.0",
+    "joblib": "1.6.0",
+    "tensorflow": "2.21.0",
+    "keras": "3.15.1"
+  }
+}

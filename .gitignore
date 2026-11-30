@@ -1,5 +1,7 @@
-.venv/
-venv/
+/.venv/
 __pycache__/
-*.pyc
-.streamlit/secrets.toml
+.ipynb_checkpoints/
+.env
+/.streamlit/secrets.toml
+/artifacts/
+/data/external/
